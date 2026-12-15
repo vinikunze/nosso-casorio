@@ -97,8 +97,9 @@ O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
   "Enviar no WhatsApp". O convidado diz se vai, quantos adultos e crianças (até
   o número convidado) e o nome de cada um; o painel atualiza na hora. Os
   textos do convite (locais, chegada, prazo, mensagem) ficam em Configurações →
-  Convite online, que também tem "Ver como fica", em modo de visualização que
-  não grava nada. A página pública não acessa as tabelas: só as funções
+  Convite online. Lá, "Ver como fica" mostra o convite com um convidado de
+  exemplo; na aba Convidados, "Ver convite" mostra o convite de cada pessoa.
+  Os dois abrem em modo de visualização e não gravam nada. A página pública não acessa as tabelas: só as funções
   `get_invitation` e `submit_rsvp`, que funcionam com o código do link.
 
 - **Esqueci minha senha.** O link que chega no e-mail abre o site na tela
