@@ -827,86 +827,123 @@ body.sealed .invite-card {
     border-radius: 16px;
 }
 
-.stepper-row {
+.people-title {
+    padding-top: 12px;
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.people-hint {
+    margin-top: 2px;
+    font-size: 0.84rem;
+    color: var(--ink-faint);
+    text-align: center;
+}
+
+.people-list {
+    margin-top: 10px;
+}
+
+.person {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: flex-end;
     gap: 12px;
-    padding: 14px 0;
+    padding: 12px 0;
     border-bottom: 1px solid var(--line);
 }
 
-.stepper-row strong {
-    display: block;
-    font-weight: 600;
+.person:last-child {
+    border-bottom: none;
 }
 
-.stepper-row small {
-    font-size: 0.78rem;
-    color: var(--ink-faint);
-}
-
-.stepper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.stepper button {
-    width: 40px;
-    height: 40px;
-    font: inherit;
-    font-size: 1.3rem;
-    line-height: 1;
-    color: var(--gold-deep);
-    background: transparent;
-    border: 1px solid var(--gold-soft);
-    border-radius: 50%;
+/* Caixinha "vai": dourada quando marcada */
+.person-toggle {
+    position: relative;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 9px;
     cursor: pointer;
 }
 
-.stepper button:disabled {
-    opacity: 0.35;
-    cursor: default;
+.person-toggle input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
-.stepper output {
-    min-width: 30px;
-    font-family: var(--serif);
-    font-size: 1.6rem;
-    text-align: center;
-    font-variant-numeric: lining-nums;
+.person-toggle span {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--gold-soft);
+    border-radius: 9px;
+    background: #fff;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    pointer-events: none;
 }
 
-.names {
-    margin: 16px 0 0;
-    padding: 0;
-    border: none;
+.person-toggle input:checked + span {
+    background: linear-gradient(135deg, #c9a252, var(--gold-deep));
+    border-color: var(--gold-deep);
 }
 
-.names legend {
-    margin-bottom: 8px;
-    padding: 0;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
+.person-toggle input:checked + span::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 5px;
+    width: 7px;
+    height: 13px;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
 }
 
-.name-input {
-    display: block;
-    margin-top: 14px;
+.person-toggle input:focus-visible + span {
+    box-shadow: 0 0 0 3px rgba(184, 146, 62, 0.25);
 }
 
-.name-input span {
+.person-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.person-field > span {
     display: block;
     margin-bottom: 4px;
     font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+.person.is-off .person-field > span {
     color: var(--ink-faint);
 }
 
-.name-input input,
+.person.is-off .person-field input {
+    background: transparent;
+    border-style: dashed;
+    color: var(--ink-faint);
+}
+
+.people-summary {
+    margin-top: 10px;
+    padding-top: 10px;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--gold-deep);
+    text-align: center;
+    border-top: 1px solid var(--line);
+}
+
+.person-field input,
 .field textarea {
     width: 100%;
     padding: 12px 14px;
@@ -920,13 +957,13 @@ body.sealed .invite-card {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.name-input input:focus,
+.person-field input:focus,
 .field textarea:focus {
     border-color: var(--gold);
     box-shadow: 0 0 0 3px rgba(184, 146, 62, 0.15);
 }
 
-.name-input input.invalid {
+.person-field input.invalid {
     border-color: var(--danger);
 }
 

@@ -21,9 +21,7 @@ const state = {
     guest: null,
     wedding: null,
     attending: null,
-    adults: 0,
-    children: 0,
-    names: []
+    people: []
 };
 
 // ==========================================================
@@ -278,8 +276,27 @@ function renderRsvpLead() {
 // Resposta
 // ==========================================================
 
-function totalMax() {
-    return state.guest.max_adults + state.guest.max_children;
+/**
+ * Uma linha por pessoa do convite (adultos primeiro, depois crianças), com
+ * o nome e uma caixinha "vai". Quem já respondeu volta com o que mandou.
+ */
+function buildPeople() {
+    const { guest } = state;
+    const confirmedBefore = guest.responded && guest.status === 'confirmed';
+    const goingAdults = confirmedBefore ? guest.adults : guest.max_adults;
+    const goingChildren = confirmedBefore ? guest.children : guest.max_children;
+    const saved = confirmedBefore ? [...(guest.party_names ?? [])] : [];
+    const savedAdults = saved.slice(0, goingAdults);
+    const savedChildren = saved.slice(goingAdults);
+
+    const people = [];
+    for (let i = 0; i < guest.max_adults; i += 1) {
+        people.push({ kind: 'adult', going: i < goingAdults, name: savedAdults[i] ?? '' });
+    }
+    for (let i = 0; i < guest.max_children; i += 1) {
+        people.push({ kind: 'child', going: i < goingChildren, name: savedChildren[i] ?? '' });
+    }
+    return people;
 }
 
 function prepareForm() {
@@ -287,23 +304,14 @@ function prepareForm() {
     $('rsvp-done').hidden = true;
     $('rsvp-form').hidden = false;
 
-    // Se já respondeu "vou", começa do que ele disse; senão, todos vão.
-    const confirmedBefore = guest.responded && guest.status === 'confirmed';
-    state.adults = confirmedBefore ? guest.adults : guest.max_adults;
-    state.children = confirmedBefore ? guest.children : guest.max_children;
-    state.names = [...(guest.party_names ?? [])];
+    state.people = buildPeople();
     $('rsvp-message').value = guest.message ?? '';
 
-    $('adults-row').hidden = guest.max_adults === 0;
-    $('children-row').hidden = guest.max_children === 0;
-    $('adults-max').textContent = `até ${guest.max_adults}`;
-    $('children-max').textContent = `até ${guest.max_children}`;
-
-    // Convite para uma pessoa só: não precisa de contador.
-    if (totalMax() === 1) {
-        $('adults-row').hidden = true;
-        $('children-row').hidden = true;
-    }
+    // O tamanho do convite já aparece logo acima ("Este convite é para...").
+    $('people-title').textContent = 'Quem vai?';
+    $('people-hint').textContent = state.people.length === 1
+        ? 'Escreva o seu nome completo.'
+        : 'Escreva o nome de cada um. Se alguém não puder ir, é só desmarcar.';
 
     setAttending(guest.responded ? guest.status === 'confirmed' : null);
 }
@@ -321,52 +329,87 @@ function setAttending(value) {
     $('btn-submit').textContent = value === false ? 'Enviar resposta' : 'Confirmar presença';
     $('form-feedback').textContent = '';
 
-    if (value === true) renderCounts();
+    if (value === true) renderPeople();
 }
 
-function readNames() {
-    return [...document.querySelectorAll('#names-list input')].map((input) => input.value);
+function goingCounts() {
+    const going = state.people.filter((p) => p.going);
+    return {
+        adults: going.filter((p) => p.kind === 'adult').length,
+        children: going.filter((p) => p.kind === 'child').length
+    };
 }
 
-function renderCounts() {
-    const { guest } = state;
-    $('adults-count').textContent = String(state.adults);
-    $('children-count').textContent = String(state.children);
+function renderSummary() {
+    const { adults, children } = goingCounts();
+    const parts = [];
+    if (adults > 0) parts.push(plural(adults, 'adulto', 'adultos'));
+    if (children > 0) parts.push(plural(children, 'criança', 'crianças'));
+    $('people-summary').textContent = parts.length
+        ? `Vão ${parts.join(' e ')}`
+        : 'Marque quem vai, ou escolha "Não poderei ir".';
+}
 
-    document.querySelectorAll('[data-step]').forEach((button) => {
-        const key = button.dataset.step;
-        const delta = Number(button.dataset.delta);
-        const max = key === 'adults' ? guest.max_adults : guest.max_children;
-        const next = state[key] + delta;
-        button.disabled = next < 0 || next > max;
-    });
+function renderPeople() {
+    const single = state.people.length === 1;
+    const adultsTotal = state.people.filter((p) => p.kind === 'adult').length;
+    const childrenTotal = state.people.length - adultsTotal;
+    let adultIndex = 0;
+    let childIndex = 0;
 
-    // Um campo de nome por pessoa; o que já foi digitado não se perde.
-    const list = $('names-list');
-    const labels = [];
-    for (let i = 1; i <= state.adults; i += 1) labels.push(state.adults === 1 ? 'Adulto' : `Adulto ${i}`);
-    for (let i = 1; i <= state.children; i += 1) labels.push(state.children === 1 ? 'Criança' : `Criança ${i}`);
+    $('people-list').replaceChildren(...state.people.map((person, index) => {
+        const isAdult = person.kind === 'adult';
+        const number = isAdult ? (adultIndex += 1) : (childIndex += 1);
+        const total = isAdult ? adultsTotal : childrenTotal;
+        const label = `${isAdult ? 'Adulto' : 'Criança'}${total > 1 ? ` ${number}` : ''}`;
 
-    list.replaceChildren(...labels.map((label, index) => {
-        const wrapper = document.createElement('label');
-        wrapper.className = 'name-input';
+        const row = document.createElement('div');
+        row.className = `person${person.going ? '' : ' is-off'}`;
+
+        const toggle = document.createElement('label');
+        toggle.className = 'person-toggle';
+        toggle.hidden = single;
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = person.going;
+        check.setAttribute('aria-label', `${label} vai`);
+        const box = document.createElement('span');
+        box.setAttribute('aria-hidden', 'true');
+        toggle.append(check, box);
+
+        const field = document.createElement('label');
+        field.className = 'person-field';
         const caption = document.createElement('span');
-        caption.textContent = label;
+        caption.textContent = person.going ? label : `${label} · não vai`;
         const input = document.createElement('input');
         input.type = 'text';
         input.maxLength = 80;
         input.autocomplete = index === 0 ? 'name' : 'off';
         input.placeholder = 'Nome e sobrenome';
-        input.value = state.names[index] ?? '';
+        input.value = person.name;
+        input.disabled = !person.going;
+        field.append(caption, input);
+
+        check.addEventListener('change', () => {
+            person.going = check.checked;
+            row.classList.toggle('is-off', !person.going);
+            caption.textContent = person.going ? label : `${label} · não vai`;
+            input.disabled = !person.going;
+            input.classList.remove('invalid');
+            if (person.going) input.focus();
+            renderSummary();
+        });
         input.addEventListener('input', () => {
-            state.names[index] = input.value;
+            person.name = input.value;
             input.classList.remove('invalid');
         });
-        wrapper.append(caption, input);
-        return wrapper;
+
+        row.append(toggle, field);
+        return row;
     }));
 
-    $('names-fieldset').hidden = labels.length === 0;
+    $('people-summary').hidden = single;
+    renderSummary();
 }
 
 function showDone({ saved = true } = {}) {
@@ -411,17 +454,20 @@ async function submit(event) {
     }
 
     let names = [];
+    const counts = goingCounts();
     if (state.attending) {
-        if (state.adults + state.children < 1) {
-            feedback.textContent = 'Informe pelo menos uma pessoa.';
+        if (counts.adults + counts.children < 1) {
+            feedback.textContent = 'Marque pelo menos uma pessoa que vai.';
             return;
         }
-        const inputs = [...document.querySelectorAll('#names-list input')];
-        names = inputs.map((input) => input.value.trim());
+        // Adultos primeiro, depois crianças: é nessa ordem que o painel lê.
+        const going = state.people.filter((p) => p.going);
+        names = going.map((p) => p.name.trim());
+        const inputs = [...document.querySelectorAll('#people-list .person:not(.is-off) input[type="text"]')];
         const missing = inputs.filter((input) => !input.value.trim());
         missing.forEach((input) => input.classList.add('invalid'));
         if (missing.length) {
-            feedback.textContent = 'Preencha o nome de cada pessoa que vai.';
+            feedback.textContent = 'Escreva o nome de cada pessoa que vai.';
             missing[0].focus();
             return;
         }
@@ -433,8 +479,8 @@ async function submit(event) {
     if (previewMode) {
         Object.assign(state.guest, {
             status: state.attending ? 'confirmed' : 'declined',
-            adults: state.attending ? state.adults : state.guest.max_adults,
-            children: state.attending ? state.children : state.guest.max_children,
+            adults: state.attending ? counts.adults : state.guest.max_adults,
+            children: state.attending ? counts.children : state.guest.max_children,
             party_names: names,
             message,
             responded: true
@@ -449,8 +495,8 @@ async function submit(event) {
     const { error } = await supabase.rpc('submit_rsvp', {
         p_token: token,
         p_attending: state.attending,
-        p_adults: state.attending ? state.adults : 0,
-        p_children: state.attending ? state.children : 0,
+        p_adults: state.attending ? counts.adults : 0,
+        p_children: state.attending ? counts.children : 0,
         p_names: names,
         p_message: message || null
     });
@@ -468,8 +514,8 @@ async function submit(event) {
 
     Object.assign(state.guest, {
         status: state.attending ? 'confirmed' : 'declined',
-        adults: state.attending ? state.adults : state.guest.max_adults,
-        children: state.attending ? state.children : state.guest.max_children,
+        adults: state.attending ? counts.adults : state.guest.max_adults,
+        children: state.attending ? counts.children : state.guest.max_children,
         party_names: names,
         message,
         responded: true
@@ -484,15 +530,6 @@ async function submit(event) {
 
 document.querySelectorAll('.choice-btn').forEach((button) => {
     button.addEventListener('click', () => setAttending(button.dataset.attending === 'yes'));
-});
-
-document.querySelectorAll('[data-step]').forEach((button) => {
-    button.addEventListener('click', () => {
-        state.names = readNames();
-        const key = button.dataset.step;
-        state[key] += Number(button.dataset.delta);
-        renderCounts();
-    });
 });
 
 $('rsvp-form').addEventListener('submit', submit);

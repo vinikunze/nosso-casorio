@@ -190,34 +190,10 @@
                 </div>
 
                 <div class="attending-fields" id="attending-fields" hidden>
-                    <div class="stepper-row" id="adults-row">
-                        <div>
-                            <strong>Adultos</strong>
-                            <small id="adults-max"></small>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" data-step="adults" data-delta="-1" aria-label="Menos um adulto">−</button>
-                            <output id="adults-count">0</output>
-                            <button type="button" data-step="adults" data-delta="1" aria-label="Mais um adulto">+</button>
-                        </div>
-                    </div>
-
-                    <div class="stepper-row" id="children-row">
-                        <div>
-                            <strong>Crianças</strong>
-                            <small id="children-max"></small>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" data-step="children" data-delta="-1" aria-label="Menos uma criança">−</button>
-                            <output id="children-count">0</output>
-                            <button type="button" data-step="children" data-delta="1" aria-label="Mais uma criança">+</button>
-                        </div>
-                    </div>
-
-                    <fieldset class="names" id="names-fieldset">
-                        <legend>Nome de quem vai</legend>
-                        <div id="names-list"></div>
-                    </fieldset>
+                    <p class="people-title" id="people-title"></p>
+                    <p class="people-hint" id="people-hint"></p>
+                    <div class="people-list" id="people-list"></div>
+                    <p class="people-summary" id="people-summary"></p>
                 </div>
 
                 <div class="field" id="message-field" hidden>
