@@ -124,6 +124,25 @@ p {
     }
 }
 
+/* Faixa do modo de visualização: fica por cima de tudo, até do envelope */
+.preview-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-align: center;
+    color: #fff;
+    background: rgba(46, 42, 38, 0.92);
+}
+
+body.has-banner {
+    padding-top: 38px;
+}
+
 /* ==========================================================
    Envelope de abertura
    ========================================================== */

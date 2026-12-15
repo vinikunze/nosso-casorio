@@ -100,6 +100,15 @@ async function boot() {
     state.guest = data.guest;
     state.wedding = data.wedding;
 
+    // Aberto pelo painel: avisa o que está aparecendo e que nada é gravado.
+    if (previewMode) {
+        $('preview-banner').hidden = false;
+        $('preview-banner').textContent = sampleMode
+            ? 'Exemplo de visualização: cada convidado vê aqui o próprio nome. Nada é gravado.'
+            : `Visualização do convite de ${data.guest.name}. Nada é gravado.`;
+        document.body.classList.add('has-banner');
+    }
+
     render();
     $('invite-loading').hidden = true;
     $('invite').hidden = false;
