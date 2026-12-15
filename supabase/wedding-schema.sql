@@ -5,7 +5,7 @@
 -- migrations wedding_base_schema, wedding_rls_policies,
 -- move_permission_helpers_to_private_schema, planner_views_without_amounts,
 -- vendor_status_paying, guests_save_the_date, guest_rsvp_invitation,
--- invitation_timezone e invitation_verse_and_parents. Este arquivo junta todas, para
+-- invitation_timezone, invitation_verse_and_parents e invitation_preview_sample. Este arquivo junta todas, para
 -- consulta e para recriar o banco do zero se um dia for preciso.
 --
 -- Quem é quem (wedding_members.role):
@@ -780,3 +780,51 @@ revoke all on function public.get_invitation(uuid) from public;
 revoke all on function public.submit_rsvp(uuid, boolean, integer, integer, text[], text) from public;
 grant execute on function public.get_invitation(uuid) to anon, authenticated;
 grant execute on function public.submit_rsvp(uuid, boolean, integer, integer, text[], text) to anon, authenticated;
+
+-- "Ver como fica" (painel): o convite com um convidado de exemplo, sem usar
+-- ninguém da lista. Só para membros do casamento (migration
+-- invitation_preview_sample).
+create or replace function public.get_invitation_preview()
+returns jsonb language sql stable security definer set search_path to 'public'
+as $$
+  select jsonb_build_object(
+    'guest', jsonb_build_object(
+      'name', 'Nome do Convidado',
+      'max_adults', 2,
+      'max_children', 1,
+      'status', 'pending',
+      'responded', false,
+      'adults', 2,
+      'children', 1,
+      'party_names', '[]'::jsonb,
+      'message', null
+    ),
+    'wedding', jsonb_build_object(
+      'partner1', w.partner1_name,
+      'partner2', w.partner2_name,
+      'date', w.wedding_date,
+      'ceremony_time', w.ceremony_time,
+      'arrival_time', w.arrival_time,
+      'timezone', w.timezone,
+      'ceremony_place', w.ceremony_place,
+      'ceremony_address', w.ceremony_address,
+      'ceremony_map_url', w.ceremony_map_url,
+      'party_place', w.party_place,
+      'party_address', w.party_address,
+      'party_map_url', w.party_map_url,
+      'invite_message', w.invite_message,
+      'invite_verse', w.invite_verse,
+      'invite_verse_ref', w.invite_verse_ref,
+      'parents_partner1', w.parents_partner1,
+      'parents_partner2', w.parents_partner2,
+      'rsvp_deadline', w.rsvp_deadline,
+      'cover_image_url', w.cover_image_url
+    )
+  )
+  from public.weddings w
+  where private.is_wedding_member(w.id)
+  order by w.created_at
+  limit 1;
+$$;
+revoke all on function public.get_invitation_preview() from anon, public;
+grant execute on function public.get_invitation_preview() to authenticated;

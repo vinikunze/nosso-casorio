@@ -1175,6 +1175,8 @@ function renderGuestRow(guest) {
 
     const inviteLinks = guest.rsvp_token ? `
                 <div class="contact-links">
+                    <a href="${escapeHtml(invitationLink(guest, { preview: true }))}" target="_blank" rel="noopener"
+                       title="Abre o convite desta pessoa em modo de visualização (não grava nada)">Ver convite</a>
                     <button type="button" data-action="copy-rsvp-link" data-id="${guest.id}">Copiar link do convite</button>
                     ${whatsappNumber(guest.phone)
             ? `<button type="button" data-action="whatsapp-rsvp" data-id="${guest.id}">Enviar no WhatsApp</button>`
@@ -1337,10 +1339,9 @@ function renderSettings() {
     setIfIdle('i-parents-1', wedding.parents_partner1);
     setIfIdle('i-parents-2', wedding.parents_partner2);
 
-    // Visualização: abre o convite de um convidado qualquer sem gravar nada.
-    const sample = state.guests.find((g) => g.rsvp_token);
-    $('invitation-preview').hidden = !sample;
-    if (sample) $('invitation-preview').href = invitationLink(sample, { preview: true });
+    // Visualização: um convidado de exemplo, sem usar ninguém da lista.
+    $('invitation-preview').hidden = false;
+    $('invitation-preview').href = new URL('convite.html?exemplo=1', window.location.href).toString();
 
     const manage = can.manageMembers();
 

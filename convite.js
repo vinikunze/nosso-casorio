@@ -7,13 +7,16 @@ import { supabase } from './supabase.js';
  * acesso às tabelas.
  *
  * ?teste=1 abre em modo de visualização: mostra tudo, mas não grava nada.
+ * ?exemplo=1 abre o convite com um convidado de exemplo (só para quem está
+ * logado no painel), também sem gravar nada.
  */
 
 const $ = (id) => document.getElementById(id);
 
 const params = new URLSearchParams(window.location.search);
 const token = (params.get('c') || '').trim();
-const previewMode = params.has('teste');
+const sampleMode = params.has('exemplo');
+const previewMode = params.has('teste') || sampleMode;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -74,11 +77,13 @@ function safeUrl(url) {
 // ==========================================================
 
 async function boot() {
-    if (!UUID.test(token)) return showError();
+    if (!sampleMode && !UUID.test(token)) return showError();
 
     let data = null;
     try {
-        const result = await supabase.rpc('get_invitation', { p_token: token });
+        const result = sampleMode
+            ? await supabase.rpc('get_invitation_preview')
+            : await supabase.rpc('get_invitation', { p_token: token });
         if (result.error) throw result.error;
         data = result.data;
     } catch (error) {
@@ -86,7 +91,11 @@ async function boot() {
         return showError('Não conseguimos abrir o convite agora. Verifique a internet e tente de novo.');
     }
 
-    if (!data) return showError();
+    if (!data) {
+        return showError(sampleMode
+            ? 'Para ver o convite de exemplo, abra pelo painel, com a sua conta conectada.'
+            : undefined);
+    }
 
     state.guest = data.guest;
     state.wedding = data.wedding;
