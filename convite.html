@@ -11,6 +11,9 @@
     <meta property="og:title" content="Vinicius &amp; Sophia · Convite de casamento">
     <meta property="og:description" content="Toque para ver o convite e confirmar sua presença.">
     <meta property="og:type" content="website">
+    <meta property="og:image" content="https://nossocasorio.netlify.app/img/convite-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -43,9 +46,28 @@
         <p id="invite-error-text">Confira se o link que você recebeu está completo, ou fale com os noivos.</p>
     </div>
 
+    <!-- Abertura: o convite chega dentro de um envelope -->
+    <div class="envelope-screen" id="envelope-screen" hidden>
+        <button type="button" class="envelope" id="envelope" aria-label="Abrir o convite">
+            <span class="env-back" aria-hidden="true"></span>
+            <span class="env-card" aria-hidden="true">
+                <img src="img/igreja-sao-camilo.png" alt="" class="env-card-church">
+                <span class="env-card-names" id="env-card-names"></span>
+                <span class="env-card-date" id="env-card-date"></span>
+            </span>
+            <span class="env-front" aria-hidden="true">
+                <span class="env-address">Para<span id="env-guest"></span></span>
+            </span>
+            <span class="env-flap" aria-hidden="true"></span>
+            <span class="env-seal" aria-hidden="true"><span id="env-seal-text"></span></span>
+        </button>
+        <p class="env-hint">Toque no lacre para abrir</p>
+    </div>
+
     <main id="invite" hidden>
         <!-- Capa -->
         <header class="hero" id="hero">
+            <div class="hero-church" aria-hidden="true"></div>
             <p class="hero-kicker">Vamos nos casar</p>
             <h1 class="hero-names">
                 <span id="name-1"></span>

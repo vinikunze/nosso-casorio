@@ -110,6 +110,41 @@ async function boot() {
     $('invite-loading').hidden = true;
     $('invite').hidden = false;
     observeReveals();
+    showEnvelope();
+}
+
+/**
+ * Abertura em envelope. O convite já está montado por baixo; o envelope
+ * cobre a tela até o convidado tocar no lacre. Quem pede menos movimento,
+ * ou chega direto num trecho da página (#rsvp), pula a abertura.
+ */
+function showEnvelope() {
+    const { wedding, guest } = state;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || window.location.hash) return;
+
+    $('env-guest').textContent = guest.name;
+    $('env-card-names').textContent = `${wedding.partner1} & ${wedding.partner2}`;
+    $('env-card-date').textContent = $('hero-date').textContent;
+    $('env-seal-text').textContent = `${wedding.partner1.charAt(0)}&${wedding.partner2.charAt(0)}`;
+
+    const screen = $('envelope-screen');
+    const envelope = $('envelope');
+    screen.hidden = false;
+    document.body.classList.add('sealed');
+
+    envelope.addEventListener('click', () => {
+        if (envelope.classList.contains('is-open')) return;
+        envelope.classList.add('is-open');
+        screen.classList.add('is-opening');
+
+        // aba abre (0,7s) → cartão sobe (até ~1,65s) → a tela se desfaz
+        setTimeout(() => {
+            document.body.classList.remove('sealed');
+            screen.classList.add('is-leaving');
+        }, 1900);
+        setTimeout(() => { screen.hidden = true; }, 2900);
+    }, { once: false });
 }
 
 function showError(message) {
