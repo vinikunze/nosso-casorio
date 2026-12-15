@@ -80,6 +80,7 @@ O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
 | Arquivo | O que faz |
 | --- | --- |
 | `index.html`, `auth.js`, `login.css` | Login, criação de conta e recuperação de senha |
+| `convite.html`, `convite.js`, `convite.css` | Convite online que cada convidado recebe, com a confirmação de presença |
 | `dashboard.html`, `dashboard.js`, `dashboard.css` | O painel e todas as telas |
 | `db.js` | Todo o acesso ao Supabase, isolado num só lugar |
 | `export-pdf.js` | PDF do relatório financeiro, dos fornecedores e da lista de convidados |
@@ -87,6 +88,16 @@ O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
 | `global.css` | Cores, tipografia, botões e formulários |
 
 ## Detalhes que valem saber
+
+- **Convite online.** Cada convidado tem um link só dele
+  (`convite.html?c=<código>`), com o local, os horários, o mapa e a
+  confirmação de presença. Na aba Convidados ficam "Copiar link do convite" e
+  "Enviar no WhatsApp". O convidado diz se vai, quantos adultos e crianças (até
+  o número convidado) e o nome de cada um; o painel atualiza na hora. Os
+  textos do convite (locais, chegada, prazo, mensagem) ficam em Configurações →
+  Convite online, que também tem "Ver como fica", em modo de visualização que
+  não grava nada. A página pública não acessa as tabelas: só as funções
+  `get_invitation` e `submit_rsvp`, que funcionam com o código do link.
 
 - **Esqueci minha senha.** O link que chega no e-mail abre o site na tela
   "Crie uma senha nova" (`index.html?recuperar=1`). Esse endereço precisa

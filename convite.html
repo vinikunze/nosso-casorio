@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f7f2ea">
+    <title>Vinicius &amp; Sophia · Convite de casamento</title>
+    <!-- Prévia do link no WhatsApp -->
+    <meta property="og:title" content="Vinicius &amp; Sophia · Convite de casamento">
+    <meta property="og:description" content="Toque para ver o convite e confirmar sua presença.">
+    <meta property="og:type" content="website">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="convite.css">
+</head>
+
+<body>
+    <!-- Carregando -->
+    <div id="invite-loading" class="invite-state">
+        <svg class="rings" viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="24" cy="25" r="14" />
+            <circle cx="40" cy="25" r="14" />
+            <path d="M36 7.5 38 4.5h4l2 3-4 3.5z" stroke-width="1.6" />
+        </svg>
+        <p>Abrindo o seu convite...</p>
+    </div>
+
+    <!-- Link inválido -->
+    <div id="invite-error" class="invite-state" hidden>
+        <svg class="rings" viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="24" cy="25" r="14" />
+            <circle cx="40" cy="25" r="14" />
+            <path d="M36 7.5 38 4.5h4l2 3-4 3.5z" stroke-width="1.6" />
+        </svg>
+        <h1>Convite não encontrado</h1>
+        <p id="invite-error-text">Confira se o link que você recebeu está completo, ou fale com os noivos.</p>
+    </div>
+
+    <main id="invite" hidden>
+        <!-- Capa -->
+        <header class="hero" id="hero">
+            <p class="hero-kicker">Vamos nos casar</p>
+            <h1 class="hero-names">
+                <span id="name-1"></span>
+                <span class="hero-amp">&amp;</span>
+                <span id="name-2"></span>
+            </h1>
+            <div class="hero-divider" aria-hidden="true"><span></span>
+                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+                    <circle cx="24" cy="25" r="14" />
+                    <circle cx="40" cy="25" r="14" />
+                    <path d="M36 7.5 38 4.5h4l2 3-4 3.5z" stroke-width="1.6" />
+                </svg><span></span>
+            </div>
+            <p class="hero-date" id="hero-date"></p>
+            <p class="hero-city" id="hero-city"></p>
+            <a href="#rsvp" class="btn-gold hero-cta">Confirmar presença</a>
+            <span class="hero-scroll" aria-hidden="true"></span>
+        </header>
+
+        <!-- Para quem é o convite -->
+        <section class="section greeting reveal">
+            <p class="eyebrow">Convite especial para</p>
+            <h2 class="guest-name" id="guest-name"></h2>
+            <p class="invite-message" id="invite-message"></p>
+        </section>
+
+        <!-- Contagem regressiva -->
+        <section class="section countdown-section reveal" aria-label="Contagem regressiva">
+            <p class="eyebrow" id="countdown-label">Faltam</p>
+            <div class="countdown">
+                <div><strong id="cd-days">--</strong><span>dias</span></div>
+                <div><strong id="cd-hours">--</strong><span>horas</span></div>
+                <div><strong id="cd-minutes">--</strong><span>min</span></div>
+                <div><strong id="cd-seconds">--</strong><span>seg</span></div>
+            </div>
+        </section>
+
+        <!-- Cerimônia e festa -->
+        <section class="section places">
+            <article class="place-card reveal" id="ceremony-card">
+                <p class="eyebrow">Cerimônia</p>
+                <h3 id="ceremony-place"></h3>
+                <p class="place-when" id="ceremony-when"></p>
+                <p class="place-arrival" id="ceremony-arrival" hidden></p>
+                <p class="place-address" id="ceremony-address"></p>
+                <div class="place-actions">
+                    <a class="btn-outline" id="ceremony-map" target="_blank" rel="noopener">Ver no mapa</a>
+                    <a class="btn-outline" id="calendar-link" target="_blank" rel="noopener">Salvar na agenda</a>
+                </div>
+            </article>
+
+            <article class="place-card reveal" id="party-card">
+                <p class="eyebrow">Recepção</p>
+                <h3 id="party-place"></h3>
+                <p class="place-when">Logo após a cerimônia</p>
+                <p class="place-address" id="party-address"></p>
+                <div class="place-actions">
+                    <a class="btn-outline" id="party-map" target="_blank" rel="noopener">Ver no mapa</a>
+                </div>
+            </article>
+        </section>
+
+        <!-- Confirmação de presença -->
+        <section class="section rsvp reveal" id="rsvp">
+            <p class="eyebrow">Confirmação de presença</p>
+            <h2>Você vem?</h2>
+            <p class="rsvp-lead" id="rsvp-lead"></p>
+
+            <!-- Resposta já dada -->
+            <div class="rsvp-done" id="rsvp-done" hidden>
+                <div class="rsvp-done-icon" id="rsvp-done-icon" aria-hidden="true">✓</div>
+                <h3 id="rsvp-done-title"></h3>
+                <p id="rsvp-done-text"></p>
+                <ul class="rsvp-done-names" id="rsvp-done-names"></ul>
+                <button type="button" class="btn-link" id="btn-change">Alterar minha resposta</button>
+            </div>
+
+            <form class="rsvp-form" id="rsvp-form" novalidate>
+                <div class="choice" role="radiogroup" aria-label="Você vai ao casamento?">
+                    <button type="button" class="choice-btn" data-attending="yes" role="radio" aria-checked="false">
+                        <strong>Sim, vou!</strong>
+                        <span>Conte com a gente</span>
+                    </button>
+                    <button type="button" class="choice-btn" data-attending="no" role="radio" aria-checked="false">
+                        <strong>Não poderei ir</strong>
+                        <span>Fica para a próxima</span>
+                    </button>
+                </div>
+
+                <div class="attending-fields" id="attending-fields" hidden>
+                    <div class="stepper-row" id="adults-row">
+                        <div>
+                            <strong>Adultos</strong>
+                            <small id="adults-max"></small>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-step="adults" data-delta="-1" aria-label="Menos um adulto">−</button>
+                            <output id="adults-count">0</output>
+                            <button type="button" data-step="adults" data-delta="1" aria-label="Mais um adulto">+</button>
+                        </div>
+                    </div>
+
+                    <div class="stepper-row" id="children-row">
+                        <div>
+                            <strong>Crianças</strong>
+                            <small id="children-max"></small>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-step="children" data-delta="-1" aria-label="Menos uma criança">−</button>
+                            <output id="children-count">0</output>
+                            <button type="button" data-step="children" data-delta="1" aria-label="Mais uma criança">+</button>
+                        </div>
+                    </div>
+
+                    <fieldset class="names" id="names-fieldset">
+                        <legend>Nome de quem vai</legend>
+                        <div id="names-list"></div>
+                    </fieldset>
+                </div>
+
+                <div class="field" id="message-field" hidden>
+                    <label for="rsvp-message">Recado para os noivos <small>(opcional)</small></label>
+                    <textarea id="rsvp-message" rows="3" maxlength="500"
+                        placeholder="Restrição alimentar, um carinho, o que quiser..."></textarea>
+                </div>
+
+                <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
+
+                <button type="submit" class="btn-gold btn-block" id="btn-submit" hidden>Enviar resposta</button>
+            </form>
+        </section>
+
+        <footer class="invite-footer">
+            <p>Com carinho,</p>
+            <p class="footer-names" id="footer-names"></p>
+        </footer>
+    </main>
+
+    <script type="module" src="convite.js"></script>
+</body>
+
+</html>

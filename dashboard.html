@@ -544,6 +544,64 @@
                     </form>
                 </div>
 
+                <div class="panel form-panel">
+                    <h3 class="panel-title">Convite online</h3>
+                    <p class="form-hint form-hint-top">O que aparece no convite que cada convidado recebe para
+                        confirmar presença. O link de cada um fica na aba Convidados.</p>
+                    <form id="invitation-form">
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="i-arrival">Chegada dos convidados</label>
+                                <input type="time" id="i-arrival" class="input">
+                            </div>
+                            <div class="input-group">
+                                <label for="i-deadline">Confirmar até</label>
+                                <input type="date" id="i-deadline" class="input">
+                            </div>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="i-ceremony-place">Cerimônia — local</label>
+                                <input type="text" id="i-ceremony-place" class="input" placeholder="Ex: Igreja São Camilo">
+                            </div>
+                            <div class="input-group">
+                                <label for="i-ceremony-address">Cerimônia — endereço</label>
+                                <input type="text" id="i-ceremony-address" class="input">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="i-ceremony-map">Cerimônia — link do Google Maps</label>
+                            <input type="url" id="i-ceremony-map" class="input" placeholder="https://www.google.com/maps/...">
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="i-party-place">Festa — local</label>
+                                <input type="text" id="i-party-place" class="input" placeholder="Ex: Terrazo">
+                            </div>
+                            <div class="input-group">
+                                <label for="i-party-address">Festa — endereço</label>
+                                <input type="text" id="i-party-address" class="input">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="i-party-map">Festa — link do Google Maps</label>
+                            <input type="url" id="i-party-map" class="input" placeholder="https://www.google.com/maps/...">
+                        </div>
+                        <div class="input-group">
+                            <label for="i-message">Mensagem do convite</label>
+                            <textarea id="i-message" class="input" rows="3"
+                                placeholder="Deixe em branco para usar a mensagem padrão"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" data-couple>Salvar convite</button>
+                            <a id="invitation-preview" class="btn btn-ghost" target="_blank" rel="noopener" hidden>Ver como
+                                fica o convite</a>
+                        </div>
+                        <p class="form-hint">"Ver como fica" abre em modo de visualização: dá para testar a confirmação
+                            sem gravar nada.</p>
+                    </form>
+                </div>
+
                 <div class="panel">
                     <h3 class="panel-title">Quem tem acesso</h3>
                     <div id="members-list"></div>

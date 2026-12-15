@@ -93,7 +93,9 @@ function applyRole() {
     toggle('[data-owner]', can.manageMembers());
 
     // Dados do casamento: a cerimonialista vê, mas não edita.
-    $('wedding-form').querySelectorAll('input').forEach((input) => { input.disabled = !can.editWedding(); });
+    ['wedding-form', 'invitation-form'].forEach((formId) => {
+        $(formId).querySelectorAll('input, textarea').forEach((input) => { input.disabled = !can.editWedding(); });
+    });
 
     const financeLabel = can.seeFinance() ? 'Valores' : 'Pagamentos';
     $('nav-finance-label').textContent = financeLabel;
@@ -186,6 +188,32 @@ function whatsappNumber(phone) {
     if (digits.length === 10 || digits.length === 11) return `55${digits}`;
     if (digits.length >= 12) return digits;
     return null;
+}
+
+/** Link do convite online de um convidado (mesmo site do painel). */
+function invitationLink(guest, { preview = false } = {}) {
+    const url = new URL('convite.html', window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('c', guest.rsvp_token);
+    if (preview) url.searchParams.set('teste', '1');
+    return url.toString();
+}
+
+function invitationWhatsappText(guest, link) {
+    const wedding = state.wedding;
+    const date = wedding.wedding_date ? formatDate(wedding.wedding_date) : '';
+    return [
+        `Olá, ${guest.name}! 💍`,
+        '',
+        `Com muita alegria, convidamos você para o nosso casamento${date ? `, no dia ${date}` : ''}.`,
+        '',
+        'Aqui está o seu convite, com o local e o horário. Por favor, confirme sua presença por ele:',
+        link,
+        '',
+        'Com carinho,',
+        `${wedding.partner1_name} & ${wedding.partner2_name}`
+    ].join('\n');
 }
 
 function statusOptions(map, current) {
@@ -1130,11 +1158,36 @@ function renderGuestRow(guest) {
     };
     const inviteButton = sendToggle('save_the_date_sent', 'Save the date') + sendToggle('invite_sent', 'Convite físico');
 
+    // Resposta que o próprio convidado deu pelo convite online.
+    let rsvpNote = '';
+    if (guest.rsvp_at) {
+        const answeredOn = new Date(guest.rsvp_at).toLocaleDateString('pt-BR');
+        const invited = num(guest.invited_adults ?? guest.adults) + num(guest.invited_children ?? guest.children);
+        const going = num(guest.adults) + num(guest.children);
+        const summary = guest.status === 'declined'
+            ? 'avisou que não vai'
+            : `confirmou ${going}${invited > going ? ` de ${invited}` : ''}`;
+        const names = (guest.party_names ?? []).length && guest.status !== 'declined'
+            ? `: ${guest.party_names.join(', ')}` : '';
+        rsvpNote = `<p class="row-note">✉ Pelo convite em ${answeredOn}, ${escapeHtml(summary)}${escapeHtml(names)}</p>`;
+        if (guest.rsvp_message) rsvpNote += `<p class="row-note muted">“${escapeHtml(guest.rsvp_message)}”</p>`;
+    }
+
+    const inviteLinks = guest.rsvp_token ? `
+                <div class="contact-links">
+                    <button type="button" data-action="copy-rsvp-link" data-id="${guest.id}">Copiar link do convite</button>
+                    ${whatsappNumber(guest.phone)
+            ? `<button type="button" data-action="whatsapp-rsvp" data-id="${guest.id}">Enviar no WhatsApp</button>`
+            : ''}
+                </div>` : '';
+
     return `
         <div class="row-card ${guest.status}">
             <div class="row-main">
                 <strong>${escapeHtml(guest.name)}</strong>
                 <small>${escapeHtml(details)}</small>
+                ${rsvpNote}
+                ${inviteLinks}
             </div>
             <div class="row-actions">
                 ${inviteButton}
@@ -1269,6 +1322,21 @@ function renderSettings() {
     setIfIdle('w-venue', wedding.venue);
     setIfIdle('w-city', wedding.city);
     setIfIdle('w-cover', wedding.cover_image_url);
+
+    setIfIdle('i-arrival', formatTime(wedding.arrival_time));
+    setIfIdle('i-deadline', wedding.rsvp_deadline);
+    setIfIdle('i-ceremony-place', wedding.ceremony_place);
+    setIfIdle('i-ceremony-address', wedding.ceremony_address);
+    setIfIdle('i-ceremony-map', wedding.ceremony_map_url);
+    setIfIdle('i-party-place', wedding.party_place);
+    setIfIdle('i-party-address', wedding.party_address);
+    setIfIdle('i-party-map', wedding.party_map_url);
+    setIfIdle('i-message', wedding.invite_message);
+
+    // Visualização: abre o convite de um convidado qualquer sem gravar nada.
+    const sample = state.guests.find((g) => g.rsvp_token);
+    $('invitation-preview').hidden = !sample;
+    if (sample) $('invitation-preview').href = invitationLink(sample, { preview: true });
 
     const manage = can.manageMembers();
 
@@ -1406,6 +1474,27 @@ async function onDelegatedClick(event) {
         const guest = state.guests.find((g) => g.id === id);
         if (!confirm(`Remover "${guest?.name}" da lista?`)) return;
         return mutate(() => db.deleteGuest(id), 'Convidado removido.');
+    }
+
+    if (action === 'copy-rsvp-link' || action === 'whatsapp-rsvp') {
+        const guest = state.guests.find((g) => g.id === id);
+        if (!guest?.rsvp_token) return;
+        const link = invitationLink(guest);
+
+        if (action === 'whatsapp-rsvp') {
+            const phone = whatsappNumber(guest.phone);
+            const text = invitationWhatsappText(guest, link);
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(link);
+            toast(`Link do convite de ${guest.name} copiado.`, 'success');
+        } catch {
+            prompt('Copie o link do convite:', link);
+        }
+        return;
     }
 
     if (action === 'toggle-send') {
@@ -1847,6 +1936,31 @@ function wireSettings() {
             await db.updateWedding(state.wedding.id, patch);
             await db.updateWeddingPrivate(state.wedding.id, { estimated_budget: budget });
         }, 'Dados salvos.');
+    });
+
+    $('invitation-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const mapUrl = (id) => {
+            const value = $(id).value.trim();
+            return value || null;
+        };
+        const patch = {
+            arrival_time: $('i-arrival').value || null,
+            rsvp_deadline: $('i-deadline').value || null,
+            ceremony_place: $('i-ceremony-place').value.trim() || null,
+            ceremony_address: $('i-ceremony-address').value.trim() || null,
+            ceremony_map_url: mapUrl('i-ceremony-map'),
+            party_place: $('i-party-place').value.trim() || null,
+            party_address: $('i-party-address').value.trim() || null,
+            party_map_url: mapUrl('i-party-map'),
+            invite_message: $('i-message').value.trim() || null
+        };
+
+        const badLink = [patch.ceremony_map_url, patch.party_map_url].find((url) => url && !/^https?:\/\//i.test(url));
+        if (badLink) return toast('O link do mapa precisa começar com https://', 'error');
+
+        await mutate(() => db.updateWedding(state.wedding.id, patch), 'Convite salvo.');
     });
 
     $('invite-form').addEventListener('submit', async (event) => {
