@@ -14,6 +14,9 @@
     --gold-soft: #e7d6b4;
     --line: #e6dccd;
     --sage: #7d8c76;
+    --wine: #6a1319;
+    --kraft: #ead8b8;
+    --kraft-deep: #dcc195;
     --danger: #b4533f;
 
     --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
@@ -120,6 +123,50 @@ p {
         var(--ivory);
     background-size: cover;
     background-position: center;
+    overflow: hidden;
+}
+
+.hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* A igreja de São Camilo, de fundo, bem suave atrás dos nomes. */
+.hero > .hero-church {
+    position: absolute;
+    z-index: 0;
+    left: 50%;
+    bottom: 5%;
+    width: min(135vw, 760px);
+    aspect-ratio: 1122 / 624;
+    background: var(--gold);
+    -webkit-mask: url('img/igreja-sao-camilo.png') center / contain no-repeat;
+    mask: url('img/igreja-sao-camilo.png') center / contain no-repeat;
+    opacity: 0.2;
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: church-in 2s 0.2s ease both;
+}
+
+@keyframes church-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 24px);
+    }
+
+    to {
+        opacity: 0.2;
+        transform: translateX(-50%);
+    }
+}
+
+.hero.has-cover > .hero-church {
+    display: none;
+}
+
+/* As animações da capa só começam depois que o envelope abre. */
+body.sealed .hero > * {
+    animation-play-state: paused;
 }
 
 /* Com foto de capa (Configurações → Imagem de fundo) */
@@ -245,6 +292,240 @@ p {
         opacity: 0;
         transform: translateY(8px);
     }
+}
+
+/* ---------- Envelope de abertura ---------- */
+
+body.sealed {
+    overflow: hidden;
+}
+
+.envelope-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(255, 253, 249, 0.9), transparent 70%),
+        radial-gradient(ellipse at 50% 120%, rgba(106, 19, 25, 0.08), transparent 60%),
+        var(--ivory);
+    transition: opacity 0.9s ease, visibility 0.9s;
+}
+
+.envelope-screen.is-leaving {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.envelope {
+    --w: min(88vw, 400px);
+    position: relative;
+    width: var(--w);
+    height: calc(var(--w) * 0.66);
+    padding: 0;
+    font: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    perspective: 1400px;
+    -webkit-tap-highlight-color: transparent;
+    filter: drop-shadow(0 22px 30px rgba(90, 60, 30, 0.22));
+    animation: env-arrive 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes env-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(40px) rotate(-3deg) scale(0.94);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.envelope > span {
+    position: absolute;
+    display: block;
+}
+
+.env-back {
+    inset: 0;
+    background: var(--kraft-deep);
+    border-radius: 6px;
+}
+
+/* O cartão do convite, guardado dentro do envelope */
+.env-card {
+    left: 5%;
+    right: 5%;
+    top: 5%;
+    height: 92%;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 7%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s;
+}
+
+.env-card-church {
+    width: 54%;
+    opacity: 0.9;
+}
+
+.env-card-names {
+    margin-top: 5%;
+    font-family: var(--script);
+    font-size: calc(var(--w) * 0.068);
+    white-space: nowrap;
+    line-height: 1;
+    color: var(--ink);
+}
+
+.env-card-date {
+    margin-top: 3%;
+    font-family: var(--serif);
+    font-size: calc(var(--w) * 0.04);
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+}
+
+/* Frente do envelope: o "bolso", com um V aberto em cima */
+.env-front {
+    inset: 0;
+    background:
+        linear-gradient(to top right, transparent 49.6%, rgba(0, 0, 0, 0.05) 50%, transparent 50.4%),
+        linear-gradient(to top left, transparent 49.6%, rgba(0, 0, 0, 0.05) 50%, transparent 50.4%),
+        var(--kraft);
+    border-radius: 6px;
+    clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+    z-index: 3;
+}
+
+.env-address {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 7%;
+    font-family: var(--serif);
+    font-size: calc(var(--w) * 0.032);
+    font-style: italic;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.env-address span {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--script);
+    font-style: normal;
+    font-size: calc(var(--w) * 0.085);
+    letter-spacing: 0;
+    line-height: 1.05;
+    color: var(--wine);
+}
+
+/* Aba de cima, que abre virando para trás */
+.env-flap {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 62%;
+    background: linear-gradient(to bottom, var(--kraft-deep), #d8bb8b);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center;
+    transform: rotateX(0deg);
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 0.35s;
+    z-index: 4;
+}
+
+/* Lacre de cera */
+.env-seal {
+    left: 50%;
+    top: 55%;
+    width: calc(var(--w) * 0.17);
+    height: calc(var(--w) * 0.17);
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 35% 30%, #9a2a31, var(--wine) 55%, #4d0c11);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 3px rgba(106, 19, 25, 0.35),
+        inset 0 0 0 4px rgba(255, 255, 255, 0.08),
+        0 6px 14px rgba(77, 12, 17, 0.4);
+    transform: translate(-50%, -50%);
+    transition: transform 0.4s ease, opacity 0.4s ease;
+    z-index: 5;
+    animation: seal-pulse 2.4s 1.4s ease-in-out infinite;
+}
+
+.env-seal span {
+    font-family: var(--script);
+    font-size: calc(var(--w) * 0.055);
+    color: #f1dcc0;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes seal-pulse {
+
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.06);
+    }
+}
+
+.env-hint {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    animation: rise 0.8s 1s ease both;
+}
+
+/* Abrindo: lacre some, aba vira, cartão sobe */
+.envelope.is-open {
+    cursor: default;
+}
+
+.envelope.is-open .env-seal {
+    animation: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+}
+
+.envelope.is-open .env-flap {
+    transform: rotateX(180deg);
+    z-index: 1;
+    filter: brightness(0.95);
+}
+
+.envelope.is-open .env-card {
+    transform: translateY(-66%);
+    z-index: 2;
+}
+
+.envelope-screen.is-opening .env-hint {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
 }
 
 /* ---------- Seções ---------- */
