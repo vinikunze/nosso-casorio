@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#f7f2ea">
+    <meta name="theme-color" content="#f6f0e6">
     <title>Vinicius &amp; Sophia · Convite de casamento</title>
     <!-- Prévia do link no WhatsApp -->
     <meta property="og:title" content="Vinicius &amp; Sophia · Convite de casamento">
@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="convite.css">
 </head>
@@ -46,52 +46,108 @@
         <p id="invite-error-text">Confira se o link que você recebeu está completo, ou fale com os noivos.</p>
     </div>
 
-    <!-- Abertura: o convite chega dentro de um envelope -->
+    <!-- Abertura: o convite chega dentro de um envelope com a igreja desenhada -->
     <div class="envelope-screen" id="envelope-screen" hidden>
+        <header class="env-title">
+            <p>Casamento de</p>
+            <h1 id="env-couple"></h1>
+        </header>
+
         <button type="button" class="envelope" id="envelope" aria-label="Abrir o convite">
             <span class="env-back" aria-hidden="true"></span>
             <span class="env-card" aria-hidden="true">
-                <img src="img/igreja-sao-camilo.png" alt="" class="env-card-church">
                 <span class="env-card-names" id="env-card-names"></span>
-                <span class="env-card-date" id="env-card-date"></span>
+                <span class="env-card-line">convidam para a celebração de seu matrimônio</span>
             </span>
-            <span class="env-front" aria-hidden="true">
-                <span class="env-address">Para<span id="env-guest"></span></span>
-            </span>
+            <span class="env-front" aria-hidden="true"></span>
             <span class="env-flap" aria-hidden="true"></span>
+            <svg class="env-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0 L50 60 L100 0" />
+            </svg>
+            <span class="env-hint-inside" aria-hidden="true">toque para abrir</span>
             <span class="env-seal" aria-hidden="true"><span id="env-seal-text"></span></span>
         </button>
-        <p class="env-hint">Toque no lacre para abrir</p>
+
+        <p class="env-to">Para<span id="env-guest"></span></p>
     </div>
 
     <main id="invite" hidden>
-        <!-- Capa -->
-        <header class="hero" id="hero">
-            <div class="hero-church" aria-hidden="true"></div>
-            <p class="hero-kicker">Vamos nos casar</p>
-            <h1 class="hero-names">
-                <span id="name-1"></span>
-                <span class="hero-amp">&amp;</span>
-                <span id="name-2"></span>
-            </h1>
-            <div class="hero-divider" aria-hidden="true"><span></span>
-                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-                    <circle cx="24" cy="25" r="14" />
-                    <circle cx="40" cy="25" r="14" />
-                    <path d="M36 7.5 38 4.5h4l2 3-4 3.5z" stroke-width="1.6" />
-                </svg><span></span>
-            </div>
-            <p class="hero-date" id="hero-date"></p>
-            <p class="hero-city" id="hero-city"></p>
-            <a href="#rsvp" class="btn-gold hero-cta">Confirmar presença</a>
-            <span class="hero-scroll" aria-hidden="true"></span>
-        </header>
+        <!-- O convite, como um cartão impresso -->
+        <section class="card-stage">
+            <article class="invite-card" id="invite-card">
+                <div class="card-church" aria-hidden="true"></div>
 
-        <!-- Para quem é o convite -->
-        <section class="section greeting reveal">
-            <p class="eyebrow">Convite especial para</p>
-            <h2 class="guest-name" id="guest-name"></h2>
-            <p class="invite-message" id="invite-message"></p>
+                <blockquote class="card-verse" id="card-verse" hidden>
+                    <p id="card-verse-text"></p>
+                    <cite id="card-verse-ref"></cite>
+                </blockquote>
+
+                <div class="card-parents" id="card-parents" hidden>
+                    <p class="card-blessing">Com a bênção de Deus e de seus pais</p>
+                    <div class="card-parents-grid">
+                        <p id="parents-1"></p>
+                        <p id="parents-2"></p>
+                    </div>
+                </div>
+
+                <h1 class="card-names">
+                    <span id="name-1"></span>
+                    <span class="card-names-and">e</span>
+                    <span id="name-2"></span>
+                </h1>
+
+                <p class="card-invite-line" id="card-invite-line">Convidam para a celebração de seu matrimônio</p>
+
+                <div class="card-date" id="card-date">
+                    <p class="card-weekday" id="card-weekday"></p>
+                    <div class="card-date-row">
+                        <span class="card-date-side" id="card-month"></span>
+                        <strong class="card-day" id="card-day"></strong>
+                        <span class="card-date-side" id="card-time"></span>
+                    </div>
+                    <p class="card-year" id="card-year"></p>
+                </div>
+
+                <p class="card-place" id="card-ceremony">
+                    A cerimônia acontecerá na<br><strong id="ceremony-place"></strong>
+                </p>
+                <p class="card-arrival" id="card-arrival" hidden></p>
+
+                <p class="card-place" id="card-party">
+                    Após a cerimônia, os convidados serão<br>recepcionados no <strong id="party-place"></strong>
+                </p>
+
+                <p class="card-icons-label">Toque nos ícones</p>
+                <nav class="card-actions" aria-label="Atalhos do convite">
+                    <a class="pill" id="ceremony-map" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2v3M10.5 3.5h3M12 5l-6 5v11h12V10l-6-5Z" />
+                            <path d="M10 21v-4.5a2 2 0 0 1 4 0V21" />
+                        </svg>
+                        Localização cerimônia
+                    </a>
+                    <a class="pill" id="party-map" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+                            <circle cx="12" cy="10" r="2.4" />
+                        </svg>
+                        Localização recepção
+                    </a>
+                    <a class="pill" href="#rsvp">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m4.5 12.5 5 5 10-11" />
+                        </svg>
+                        Confirmar presença
+                    </a>
+                    <a class="pill" id="calendar-link" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+                            <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+                        </svg>
+                        Salvar na agenda
+                    </a>
+                </nav>
+            </article>
         </section>
 
         <!-- Contagem regressiva -->
@@ -105,34 +161,10 @@
             </div>
         </section>
 
-        <!-- Cerimônia e festa -->
-        <section class="section places">
-            <article class="place-card reveal" id="ceremony-card">
-                <p class="eyebrow">Cerimônia</p>
-                <h3 id="ceremony-place"></h3>
-                <p class="place-when" id="ceremony-when"></p>
-                <p class="place-arrival" id="ceremony-arrival" hidden></p>
-                <p class="place-address" id="ceremony-address"></p>
-                <div class="place-actions">
-                    <a class="btn-outline" id="ceremony-map" target="_blank" rel="noopener">Ver no mapa</a>
-                    <a class="btn-outline" id="calendar-link" target="_blank" rel="noopener">Salvar na agenda</a>
-                </div>
-            </article>
-
-            <article class="place-card reveal" id="party-card">
-                <p class="eyebrow">Recepção</p>
-                <h3 id="party-place"></h3>
-                <p class="place-when">Logo após a cerimônia</p>
-                <p class="place-address" id="party-address"></p>
-                <div class="place-actions">
-                    <a class="btn-outline" id="party-map" target="_blank" rel="noopener">Ver no mapa</a>
-                </div>
-            </article>
-        </section>
-
         <!-- Confirmação de presença -->
         <section class="section rsvp reveal" id="rsvp">
             <p class="eyebrow">Confirmação de presença</p>
+            <p class="rsvp-guest" id="guest-name"></p>
             <h2>Você vem?</h2>
             <p class="rsvp-lead" id="rsvp-lead"></p>
 

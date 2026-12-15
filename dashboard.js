@@ -1332,6 +1332,10 @@ function renderSettings() {
     setIfIdle('i-party-address', wedding.party_address);
     setIfIdle('i-party-map', wedding.party_map_url);
     setIfIdle('i-message', wedding.invite_message);
+    setIfIdle('i-verse', wedding.invite_verse);
+    setIfIdle('i-verse-ref', wedding.invite_verse_ref);
+    setIfIdle('i-parents-1', wedding.parents_partner1);
+    setIfIdle('i-parents-2', wedding.parents_partner2);
 
     // Visualização: abre o convite de um convidado qualquer sem gravar nada.
     const sample = state.guests.find((g) => g.rsvp_token);
@@ -1954,7 +1958,11 @@ function wireSettings() {
             party_place: $('i-party-place').value.trim() || null,
             party_address: $('i-party-address').value.trim() || null,
             party_map_url: mapUrl('i-party-map'),
-            invite_message: $('i-message').value.trim() || null
+            invite_message: $('i-message').value.trim() || null,
+            invite_verse: $('i-verse').value.trim() || null,
+            invite_verse_ref: $('i-verse-ref').value.trim() || null,
+            parents_partner1: $('i-parents-1').value.trim() || null,
+            parents_partner2: $('i-parents-2').value.trim() || null
         };
 
         const badLink = [patch.ceremony_map_url, patch.party_map_url].find((url) => url && !/^https?:\/\//i.test(url));
