@@ -4,7 +4,8 @@
 -- Aplicado no projeto Supabase "nosso-casorio" (sifoxqaxqzygqxonqwlw) pelas
 -- migrations wedding_base_schema, wedding_rls_policies,
 -- move_permission_helpers_to_private_schema, planner_views_without_amounts,
--- vendor_status_paying e guests_save_the_date. Este arquivo junta todas, para
+-- vendor_status_paying, guests_save_the_date, guest_rsvp_invitation e
+-- invitation_timezone. Este arquivo junta todas, para
 -- consulta e para recriar o banco do zero se um dia for preciso.
 --
 -- Quem é quem (wedding_members.role):
@@ -607,3 +608,166 @@ alter publication supabase_realtime add table
   public.vendors, public.vendor_contracts, public.vendor_payments,
   public.guests, public.wedding_tasks, public.run_of_show_items,
   public.honeymoon_items;
+
+-- ---------------------------------------------- convite online (RSVP) -----
+-- Migrations guest_rsvp_invitation e invitation_timezone. Cada convidado
+-- recebe convite.html?c=<rsvp_token>. A página pública não lê tabelas: só
+-- chama get_invitation (dados daquele convite) e submit_rsvp (a resposta).
+
+alter table public.guests
+  add column if not exists rsvp_token       uuid not null default gen_random_uuid(),
+  add column if not exists party_names      text[] not null default '{}',
+  add column if not exists rsvp_message     text,
+  add column if not exists rsvp_at          timestamptz,
+  -- Quantos foram convidados; guardado na 1ª resposta, porque ela troca
+  -- adults/children pelo número que vai de fato.
+  add column if not exists invited_adults   smallint,
+  add column if not exists invited_children smallint;
+create unique index if not exists guests_rsvp_token_idx on public.guests (rsvp_token);
+
+alter table public.weddings
+  add column if not exists arrival_time     time,
+  add column if not exists ceremony_place   text,
+  add column if not exists ceremony_address text,
+  add column if not exists ceremony_map_url text,
+  add column if not exists party_place      text,
+  add column if not exists party_address    text,
+  add column if not exists party_map_url    text,
+  add column if not exists invite_message   text,
+  add column if not exists rsvp_deadline    date;
+
+-- Se o casal aumentar adultos/crianças depois de uma resposta, o limite sobe.
+create or replace function public.guests_keep_invited_max()
+returns trigger language plpgsql set search_path to ''
+as $$
+begin
+  if new.invited_adults is not null and new.adults > new.invited_adults then
+    new.invited_adults := new.adults;
+  end if;
+  if new.invited_children is not null and new.children > new.invited_children then
+    new.invited_children := new.children;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guests_keep_invited_max() from anon, authenticated, public;
+create trigger guests_keep_invited_max before update on public.guests
+  for each row execute function public.guests_keep_invited_max();
+
+create or replace function public.get_invitation(p_token uuid)
+returns jsonb language sql stable security definer set search_path to 'public'
+as $$
+  select jsonb_build_object(
+    'guest', jsonb_build_object(
+      'name', g.name,
+      'max_adults', coalesce(g.invited_adults, g.adults),
+      'max_children', coalesce(g.invited_children, g.children),
+      'status', g.status,
+      'responded', g.rsvp_at is not null,
+      'adults', g.adults,
+      'children', g.children,
+      'party_names', to_jsonb(g.party_names),
+      'message', g.rsvp_message
+    ),
+    'wedding', jsonb_build_object(
+      'partner1', w.partner1_name,
+      'partner2', w.partner2_name,
+      'date', w.wedding_date,
+      'ceremony_time', w.ceremony_time,
+      'arrival_time', w.arrival_time,
+      'timezone', w.timezone,
+      'ceremony_place', w.ceremony_place,
+      'ceremony_address', w.ceremony_address,
+      'ceremony_map_url', w.ceremony_map_url,
+      'party_place', w.party_place,
+      'party_address', w.party_address,
+      'party_map_url', w.party_map_url,
+      'invite_message', w.invite_message,
+      'rsvp_deadline', w.rsvp_deadline,
+      'cover_image_url', w.cover_image_url
+    )
+  )
+  from public.guests g
+  join public.weddings w on w.id = g.wedding_id
+  where g.rsvp_token = p_token;
+$$;
+
+create or replace function public.submit_rsvp(
+  p_token     uuid,
+  p_attending boolean,
+  p_adults    integer default 0,
+  p_children  integer default 0,
+  p_names     text[]  default '{}',
+  p_message   text    default null
+)
+returns jsonb language plpgsql security definer set search_path to 'public'
+as $$
+declare
+  g        public.guests%rowtype;
+  v_max_a  integer;
+  v_max_c  integer;
+  v_names  text[];
+  v_msg    text;
+begin
+  if p_token is null or p_attending is null then
+    raise exception 'Resposta incompleta';
+  end if;
+
+  select * into g from public.guests where rsvp_token = p_token for update;
+  if not found then
+    raise exception 'Convite não encontrado';
+  end if;
+
+  v_max_a := coalesce(g.invited_adults, g.adults);
+  v_max_c := coalesce(g.invited_children, g.children);
+  v_msg := nullif(left(btrim(coalesce(p_message, '')), 500), '');
+
+  if p_attending then
+    if p_adults is null or p_children is null
+       or p_adults < 0 or p_children < 0
+       or p_adults > v_max_a or p_children > v_max_c then
+      raise exception 'Este convite é para até % adulto(s) e % criança(s)', v_max_a, v_max_c;
+    end if;
+    if p_adults + p_children < 1 then
+      raise exception 'Informe ao menos uma pessoa';
+    end if;
+
+    select coalesce(array_agg(left(btrim(n), 80)), '{}')
+      into v_names
+      from unnest(coalesce(p_names, '{}')) as n
+     where btrim(n) <> '';
+    if cardinality(v_names) > p_adults + p_children then
+      v_names := v_names[1:(p_adults + p_children)];
+    end if;
+
+    update public.guests
+       set invited_adults   = coalesce(invited_adults, adults),
+           invited_children = coalesce(invited_children, children),
+           adults       = p_adults,
+           children     = p_children,
+           status       = 'confirmed',
+           party_names  = v_names,
+           rsvp_message = v_msg,
+           rsvp_at      = now()
+     where id = g.id;
+  else
+    update public.guests
+       set invited_adults   = coalesce(invited_adults, adults),
+           invited_children = coalesce(invited_children, children),
+           adults       = v_max_a,
+           children     = v_max_c,
+           status       = 'declined',
+           party_names  = '{}',
+           rsvp_message = v_msg,
+           rsvp_at      = now()
+     where id = g.id;
+  end if;
+
+  return jsonb_build_object('ok', true, 'attending', p_attending);
+end;
+$$;
+
+revoke all on function public.get_invitation(uuid) from public;
+revoke all on function public.submit_rsvp(uuid, boolean, integer, integer, text[], text) from public;
+grant execute on function public.get_invitation(uuid) to anon, authenticated;
+grant execute on function public.submit_rsvp(uuid, boolean, integer, integer, text[], text) to anon, authenticated;
