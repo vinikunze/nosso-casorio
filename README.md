@@ -90,8 +90,10 @@ O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
 ## Detalhes que valem saber
 
 - **Convite online.** Cada convidado tem um link só dele
-  (`convite.html?c=<código>`), com o local, os horários, o mapa e a
-  confirmação de presença. Na aba Convidados ficam "Copiar link do convite" e
+  (`convite.html?c=<código>`). Ele abre num envelope com a igreja desenhada e,
+  dentro, um cartão no estilo de convite impresso (versículo e pais, se
+  preenchidos; nomes; data; cerimônia e recepção; botões de mapa, confirmação e
+  agenda), seguido da confirmação de presença. Na aba Convidados ficam "Copiar link do convite" e
   "Enviar no WhatsApp". O convidado diz se vai, quantos adultos e crianças (até
   o número convidado) e o nome de cada um; o painel atualiza na hora. Os
   textos do convite (locais, chegada, prazo, mensagem) ficam em Configurações →

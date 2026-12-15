@@ -4,8 +4,8 @@
 -- Aplicado no projeto Supabase "nosso-casorio" (sifoxqaxqzygqxonqwlw) pelas
 -- migrations wedding_base_schema, wedding_rls_policies,
 -- move_permission_helpers_to_private_schema, planner_views_without_amounts,
--- vendor_status_paying, guests_save_the_date, guest_rsvp_invitation e
--- invitation_timezone. Este arquivo junta todas, para
+-- vendor_status_paying, guests_save_the_date, guest_rsvp_invitation,
+-- invitation_timezone e invitation_verse_and_parents. Este arquivo junta todas, para
 -- consulta e para recriar o banco do zero se um dia for preciso.
 --
 -- Quem é quem (wedding_members.role):
@@ -634,7 +634,12 @@ alter table public.weddings
   add column if not exists party_address    text,
   add column if not exists party_map_url    text,
   add column if not exists invite_message   text,
-  add column if not exists rsvp_deadline    date;
+  add column if not exists rsvp_deadline    date,
+  -- Convite no estilo impresso (migration invitation_verse_and_parents)
+  add column if not exists invite_verse     text,
+  add column if not exists invite_verse_ref text,
+  add column if not exists parents_partner1 text,
+  add column if not exists parents_partner2 text;
 
 -- Se o casal aumentar adultos/crianças depois de uma resposta, o limite sobe.
 create or replace function public.guests_keep_invited_max()
@@ -683,6 +688,10 @@ as $$
       'party_address', w.party_address,
       'party_map_url', w.party_map_url,
       'invite_message', w.invite_message,
+      'invite_verse', w.invite_verse,
+      'invite_verse_ref', w.invite_verse_ref,
+      'parents_partner1', w.parents_partner1,
+      'parents_partner2', w.parents_partner2,
       'rsvp_deadline', w.rsvp_deadline,
       'cover_image_url', w.cover_image_url
     )

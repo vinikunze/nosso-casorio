@@ -36,23 +36,10 @@ function formatTime(value) {
     return `${Number(h)}h${m}`;
 }
 
-function longDate(isoDate) {
-    if (!isoDate) return '';
-    // Meio-dia UTC: o dia não muda em nenhum fuso do Brasil.
-    const date = new Date(`${isoDate}T12:00:00Z`);
-    return date.toLocaleDateString('pt-BR', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
-    });
-}
-
 function shortDate(isoDate) {
     if (!isoDate) return '';
     const [y, m, d] = isoDate.split('-');
     return `${d}/${m}/${y}`;
-}
-
-function capitalize(text) {
-    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 function plural(count, one, many) {
@@ -123,28 +110,31 @@ function showEnvelope() {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion || window.location.hash) return;
 
-    $('env-guest').textContent = guest.name;
+    $('env-couple').textContent = `${wedding.partner1} & ${wedding.partner2}`;
     $('env-card-names').textContent = `${wedding.partner1} & ${wedding.partner2}`;
-    $('env-card-date').textContent = $('hero-date').textContent;
+    $('env-guest').textContent = guest.name;
     $('env-seal-text').textContent = `${wedding.partner1.charAt(0)}&${wedding.partner2.charAt(0)}`;
 
     const screen = $('envelope-screen');
     const envelope = $('envelope');
+    const flap = envelope.querySelector('.env-flap');
     screen.hidden = false;
     document.body.classList.add('sealed');
 
     envelope.addEventListener('click', () => {
         if (envelope.classList.contains('is-open')) return;
         envelope.classList.add('is-open');
-        screen.classList.add('is-opening');
 
-        // aba abre (0,7s) → cartão sobe (até ~1,65s) → a tela se desfaz
+        // No meio do giro a aba está de lado: troca o desenho por papel liso,
+        // que é o "lado de dentro" do envelope.
+        setTimeout(() => flap.classList.add('is-inside'), 370);
+        // aba abre (0,75s) → cartão sobe (até ~1,7s) → a tela se desfaz
         setTimeout(() => {
             document.body.classList.remove('sealed');
             screen.classList.add('is-leaving');
-        }, 1900);
-        setTimeout(() => { screen.hidden = true; }, 2900);
-    }, { once: false });
+        }, 2000);
+        setTimeout(() => { screen.hidden = true; }, 3000);
+    });
 }
 
 function showError(message) {
@@ -161,30 +151,10 @@ function render() {
     const { wedding, guest } = state;
 
     document.title = `${wedding.partner1} & ${wedding.partner2} · Convite de casamento`;
-    $('name-1').textContent = wedding.partner1;
-    $('name-2').textContent = wedding.partner2;
     $('footer-names').textContent = `${wedding.partner1} & ${wedding.partner2}`;
-
-    if (wedding.date) {
-        const [y, m, d] = wedding.date.split('-');
-        $('hero-date').textContent = `${d} · ${m} · ${y}`;
-    }
-    $('hero-city').textContent = wedding.party_address?.split(',').pop()?.trim()
-        || wedding.ceremony_address?.split(',').pop()?.trim() || '';
-
-    const cover = safeUrl(wedding.cover_image_url);
-    if (cover) {
-        const hero = $('hero');
-        hero.classList.add('has-cover');
-        hero.style.backgroundImage =
-            `linear-gradient(rgba(30,24,18,0.55), rgba(30,24,18,0.65)), url("${cover.replace(/"/g, '%22')}")`;
-    }
-
     $('guest-name').textContent = guest.name;
-    $('invite-message').textContent = wedding.invite_message
-        || 'Com a bênção de Deus e de nossas famílias, temos a alegria de convidar você para celebrar conosco o dia em que diremos sim um ao outro.';
 
-    renderPlaces();
+    renderCard();
     startCountdown();
     renderRsvpLead();
 
@@ -192,29 +162,61 @@ function render() {
     else prepareForm();
 }
 
-function renderPlaces() {
+/** O cartão, no estilo de convite impresso. Cada parte só aparece se estiver preenchida. */
+function renderCard() {
     const { wedding } = state;
-    const dayText = capitalize(longDate(wedding.date));
 
-    $('ceremony-place').textContent = wedding.ceremony_place || 'Local a confirmar';
-    $('ceremony-when').textContent = [dayText, formatTime(wedding.ceremony_time)].filter(Boolean).join(' · ');
-    $('ceremony-address').textContent = wedding.ceremony_address || '';
-
-    if (wedding.arrival_time) {
-        $('ceremony-arrival').hidden = false;
-        $('ceremony-arrival').textContent = wedding.ceremony_time
-            ? `Chegue às ${formatTime(wedding.arrival_time)} · a cerimônia começa às ${formatTime(wedding.ceremony_time)}`
-            : `Chegue às ${formatTime(wedding.arrival_time)}`;
+    if (wedding.invite_verse) {
+        $('card-verse').hidden = false;
+        $('card-verse-text').textContent = `“${wedding.invite_verse.replace(/^["“]|["”]$/g, '')}”`;
+        $('card-verse-ref').textContent = wedding.invite_verse_ref ? `(${wedding.invite_verse_ref})` : '';
     }
 
+    if (wedding.parents_partner1 || wedding.parents_partner2) {
+        $('card-parents').hidden = false;
+        $('parents-1').textContent = wedding.parents_partner1 || '';
+        $('parents-2').textContent = wedding.parents_partner2 || '';
+    }
+
+    $('name-1').textContent = wedding.partner1;
+    $('name-2').textContent = wedding.partner2;
+    if (wedding.invite_message) $('card-invite-line').textContent = wedding.invite_message;
+
+    // Data: SÁBADO / ABRIL — 24 — 17H00 / 2027
+    if (wedding.date) {
+        const date = new Date(`${wedding.date}T12:00:00Z`);
+        const part = (options) => date.toLocaleDateString('pt-BR', { ...options, timeZone: 'UTC' });
+        $('card-weekday').textContent = part({ weekday: 'long' });
+        $('card-month').textContent = part({ month: 'long' });
+        $('card-day').textContent = part({ day: '2-digit' });
+        $('card-year').textContent = part({ year: 'numeric' });
+        $('card-time').textContent = formatTime(wedding.ceremony_time) || '—';
+    } else {
+        $('card-date').hidden = true;
+    }
+
+    $('ceremony-place').textContent = wedding.ceremony_place || 'local a confirmar';
+    if (wedding.arrival_time) {
+        $('card-arrival').hidden = false;
+        $('card-arrival').textContent = `Chegada dos convidados às ${formatTime(wedding.arrival_time)}`;
+    }
+
+    if (wedding.party_place) $('party-place').textContent = wedding.party_place;
+    else $('card-party').hidden = true;
+
+    // Botões: só os que têm para onde ir
     const ceremonyMap = safeUrl(wedding.ceremony_map_url);
     if (ceremonyMap) $('ceremony-map').href = ceremonyMap;
     else $('ceremony-map').hidden = true;
 
+    const partyMap = safeUrl(wedding.party_map_url);
+    if (partyMap) $('party-map').href = partyMap;
+    else $('party-map').hidden = true;
+
     const start = ceremonyInstant(wedding);
     if (start) {
         const end = new Date(start.getTime() + 6 * 3600000);
-        const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        const stamp = (value) => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
         const details = [
             wedding.arrival_time ? `Chegada às ${formatTime(wedding.arrival_time)}.` : '',
             wedding.party_place ? `Recepção: ${wedding.party_place}.` : ''
@@ -228,16 +230,6 @@ function renderPlaces() {
         $('calendar-link').href = calendar.toString();
     } else {
         $('calendar-link').hidden = true;
-    }
-
-    if (wedding.party_place || wedding.party_address) {
-        $('party-place').textContent = wedding.party_place || 'Local a confirmar';
-        $('party-address').textContent = wedding.party_address || '';
-        const partyMap = safeUrl(wedding.party_map_url);
-        if (partyMap) $('party-map').href = partyMap;
-        else $('party-map').hidden = true;
-    } else {
-        $('party-card').hidden = true;
     }
 }
 
