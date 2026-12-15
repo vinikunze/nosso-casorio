@@ -313,7 +313,9 @@ function prepareForm() {
         ? 'Escreva o seu nome completo.'
         : 'Escreva o nome de cada um. Se alguém não puder ir, é só desmarcar.';
 
-    setAttending(guest.responded ? guest.status === 'confirmed' : null);
+    // Quem ainda não respondeu já começa em "Sim, vou!", com a lista de nomes
+    // à vista; quem já respondeu volta com o que escolheu.
+    setAttending(guest.responded ? guest.status === 'confirmed' : true);
 }
 
 function setAttending(value) {
