@@ -121,6 +121,13 @@ O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
 - **Parcelas.** Ao cadastrar um fornecedor você informa o total, a entrada e o
   número de parcelas; o carnê é gerado com vencimento mensal. A última parcela
   absorve a sobra dos centavos, então a soma sempre fecha com o total exato.
+- **Mudar o valor de uma parcela redistribui as outras.** O que falta do
+  contrato é dividido igualmente entre as outras parcelas em aberto (a última
+  fica com os centavos), para a soma bater com o total. Parcelas pagas e a
+  entrada não mudam. Um valor maior do que o que falta é recusado. Se as
+  parcelas já não batem com o contrato, o aviso de diferença tem o botão
+  "Ajustar parcelas em aberto". A data e o valor só são salvos ao sair do
+  campo (ou com Enter).
 - **Ajustar uma parcela sozinha.** O vencimento e o valor de cada parcela são
   editáveis direto na lista — útil quando um fornecedor cobra em meses fora da
   sequência mensal. A lista se reordena por data de vencimento depois do

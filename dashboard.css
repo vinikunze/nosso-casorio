@@ -1208,3 +1208,10 @@ select.input.compact-select {
         gap: 12px;
     }
 }
+
+/* Botão "Ajustar parcelas em aberto", dentro do aviso de diferença */
+.drift-fix {
+    display: inline-flex;
+    margin-left: 8px;
+    vertical-align: middle;
+}
