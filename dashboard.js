@@ -23,6 +23,7 @@ const state = {
     editingGuestId: null,
     vendorFilter: 'all',
     guestFilter: 'all',
+    financeStale: false,
     countdownTimer: null,
     unsubscribe: null,
     reloading: false,
@@ -496,13 +497,24 @@ function allPayments() {
 // Render
 // ==========================================================
 
+/** O campo de parcela (data ou valor) em que a pessoa está digitando, se houver. */
+function editingCell() {
+    const element = document.activeElement;
+    return element?.classList?.contains('cell-input') ? element : null;
+}
+
 function renderAll() {
     applyRole();
     renderHeader();
     renderOverview();
     renderVendorDirectory();
-    if (can.seeFinance()) renderFinance();
-    else renderPaymentStatus();
+    if (can.seeFinance()) {
+        // Redesenhar a lista apagaria o que está sendo digitado: espera sair do campo.
+        if (editingCell()) state.financeStale = true;
+        else renderFinance();
+    } else {
+        renderPaymentStatus();
+    }
     renderGuests();
     renderChecklist();
     renderRunOfShow();
@@ -1423,6 +1435,8 @@ function wireEvents() {
     // Ações delegadas (funcionam mesmo depois de redesenhar as listas)
     document.addEventListener('click', onDelegatedClick);
     document.addEventListener('change', onDelegatedChange);
+    document.addEventListener('focusout', onCellCommit);
+    document.addEventListener('keydown', onCellKey);
 
     $('btn-export-finance').addEventListener('click', (event) =>
         exportFinancePdf(event.currentTarget, state, { financeSummary, vendorTotals, allPayments }));
@@ -1530,6 +1544,74 @@ async function onDelegatedClick(event) {
     }
 }
 
+/** Enter confirma o campo da parcela; Esc desfaz o que foi digitado. */
+function onCellKey(event) {
+    const input = event.target;
+    if (!input.classList?.contains('cell-input')) return;
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+    } else if (event.key === 'Escape') {
+        input.value = input.defaultValue;
+        input.blur();
+    }
+}
+
+/**
+ * Data e valor da parcela só salvam quando a pessoa termina: ao sair do
+ * campo. O "change" do campo de data dispara assim que a data fica válida,
+ * no meio da digitação do ano (ex.: 0002), e salvava data errada.
+ */
+async function onCellCommit(event) {
+    const input = event.target;
+    if (!input.classList?.contains('cell-input')) return;
+    const { action, id } = input.dataset;
+    const original = input.defaultValue;
+
+    try {
+        if (action === 'payment-date') {
+            if (input.validity.badInput) {
+                input.value = original;
+                toast('Data incompleta: a data não foi alterada.', 'error');
+                return;
+            }
+            if (input.value === original) return;
+            if (input.value) {
+                const year = Number(input.value.slice(0, 4));
+                if (year < 2000 || year > 2100) {
+                    input.value = original;
+                    toast(`Confira o ano (${year}): a data não foi alterada.`, 'error');
+                    return;
+                }
+            }
+            await mutate(() => db.updatePayment(id, { due_date: input.value || null }));
+            return;
+        }
+
+        if (action === 'payment-amount') {
+            if (input.value === '' || num(input.value) === num(original)) {
+                input.value = original;
+                return;
+            }
+            const amount = num(input.value);
+            if (amount < 0) {
+                input.value = original;
+                toast('O valor não pode ser negativo.', 'error');
+                return;
+            }
+            await mutate(() => db.updatePayment(id, { amount: round2(amount) }));
+        }
+    } finally {
+        // Se a lista ficou para redesenhar, redesenha quando ninguém estiver digitando nela.
+        setTimeout(() => {
+            if (state.financeStale && !editingCell()) {
+                state.financeStale = false;
+                renderFinance();
+            }
+        }, 0);
+    }
+}
+
 async function onDelegatedChange(event) {
     const trigger = event.target.closest('[data-action]');
     if (!trigger) return;
@@ -1537,14 +1619,6 @@ async function onDelegatedChange(event) {
 
     if (action === 'toggle-payment') {
         return mutate(() => db.setPaymentPaid(id, trigger.checked));
-    }
-    if (action === 'payment-date') {
-        return mutate(() => db.updatePayment(id, { due_date: trigger.value || null }));
-    }
-    if (action === 'payment-amount') {
-        const amount = num(trigger.value);
-        if (amount < 0) return toast('O valor não pode ser negativo.', 'error');
-        return mutate(() => db.updatePayment(id, { amount: round2(amount) }));
     }
     if (action === 'vendor-status') {
         return mutate(() => db.updateVendor(id, { status: trigger.value }));
