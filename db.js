@@ -273,6 +273,11 @@ export async function updatePayment(paymentId, patch) {
     if (error) throw error;
 }
 
+/** Novos valores para várias parcelas (redistribuição do contrato). */
+export async function updatePaymentAmounts(changes) {
+    await Promise.all(changes.map(({ id, amount }) => updatePayment(id, { amount })));
+}
+
 // ---------------------------------------------------------
 // Convidados
 // ---------------------------------------------------------

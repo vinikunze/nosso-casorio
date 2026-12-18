@@ -497,6 +497,49 @@ function allPayments() {
 // Render
 // ==========================================================
 
+/**
+ * Redistribui o que falta do contrato entre as parcelas em aberto, para a
+ * soma bater com o total. Parcelas pagas e a entrada não mudam. Com
+ * `editedId`, essa parcela fica com `newAmount` e as outras se ajustam.
+ * Devolve { changes, adjusted } ou { error }.
+ */
+function rebalancePlan(vendor, editedId = null, newAmount = null) {
+    const payments = vendor.payments ?? [];
+    const total = num(vendor.total_amount);
+    const adjustable = payments.filter((p) =>
+        p.id !== editedId && !p.is_paid && p.description !== 'Entrada');
+
+    const changes = [];
+    if (editedId) changes.push({ id: editedId, amount: round2(newAmount) });
+
+    // Sem contrato, ou nada para ajustar: só a parcela editada muda.
+    if (!vendor.has_contract || total <= 0 || adjustable.length === 0) {
+        return { changes, adjusted: [] };
+    }
+
+    const fixed = payments
+        .filter((p) => !adjustable.includes(p) && p.id !== editedId)
+        .reduce((sum, p) => sum + num(p.amount), 0);
+    const remaining = round2(total - fixed - (editedId ? num(newAmount) : 0));
+
+    if (remaining < 0) {
+        return {
+            error: `Esse valor passa do total do contrato (${money(total)}). `
+                + `O máximo para esta parcela é ${money(round2(total - fixed))}.`
+        };
+    }
+
+    const base = round2(remaining / adjustable.length);
+    adjustable.forEach((payment, index) => {
+        const last = index === adjustable.length - 1;
+        // A última absorve a sobra dos centavos da divisão.
+        const amount = last ? round2(remaining - base * (adjustable.length - 1)) : base;
+        changes.push({ id: payment.id, amount });
+    });
+
+    return { changes, adjusted: adjustable };
+}
+
 /** O campo de parcela (data ou valor) em que a pessoa está digitando, se houver. */
 function editingCell() {
     const element = document.activeElement;
@@ -919,9 +962,13 @@ function renderVendorCard(vendor) {
 
     // Mexer numa parcela pode desencontrar a soma do contrato — avisa em vez de esconder.
     const drift = totals.scheduled - totals.contracted;
+    const canRebalance = vendor.has_contract && (vendor.payments ?? [])
+        .some((p) => !p.is_paid && p.description !== 'Entrada');
     const driftNote = Math.abs(drift) > 0.005
         ? `<p class="schedule-drift">As parcelas somam ${money(totals.scheduled)}, ${drift > 0 ? 'acima' : 'abaixo'}
-             do total do contrato (${money(totals.contracted)}). Diferença de ${money(Math.abs(drift))}.</p>`
+             do total do contrato (${money(totals.contracted)}). Diferença de ${money(Math.abs(drift))}.
+             ${canRebalance ? `<button type="button" class="btn btn-sm drift-fix" data-action="rebalance-vendor"
+                 data-id="${vendor.id}">Ajustar parcelas em aberto</button>` : ''}</p>`
         : '';
 
     return `
@@ -1483,6 +1530,17 @@ async function onDelegatedClick(event) {
     if (action === 'edit-contact') return startContactEdit(id);
     if (action === 'edit-guest') return startGuestEdit(id);
 
+    if (action === 'rebalance-vendor') {
+        const vendor = state.vendors.find((v) => v.id === id);
+        if (!vendor) return;
+        const plan = rebalancePlan(vendor);
+        if (plan.error) return toast(plan.error, 'error');
+        if (!plan.changes.length) return toast('Não há parcelas em aberto para ajustar.', 'error');
+        const each = plan.changes.length === 1 ? '' : ` (${money(plan.changes[0].amount)} cada)`;
+        if (!confirm(`Dividir o que falta do contrato de ${vendor.name} entre as ${plan.changes.length} parcela(s) em aberto${each}?`)) return;
+        return mutate(() => db.updatePaymentAmounts(plan.changes), 'Parcelas ajustadas: agora fecham com o contrato.');
+    }
+
     if (action === 'delete-vendor') {
         const vendor = state.vendors.find((v) => v.id === id);
         if (!confirm(`Excluir "${vendor?.name}"? Some da lista de fornecedores e leva junto os valores e as parcelas.`)) return;
@@ -1599,7 +1657,21 @@ async function onCellCommit(event) {
                 toast('O valor não pode ser negativo.', 'error');
                 return;
             }
-            await mutate(() => db.updatePayment(id, { amount: round2(amount) }));
+
+            // As outras parcelas em aberto se ajustam para a soma bater com o contrato.
+            const vendor = state.vendors.find((v) => (v.payments ?? []).some((p) => p.id === id));
+            const plan = vendor ? rebalancePlan(vendor, id, amount) : { changes: [{ id, amount: round2(amount) }], adjusted: [] };
+            if (plan.error) {
+                input.value = original;
+                toast(plan.error, 'error');
+                return;
+            }
+
+            const others = plan.changes.filter((c) => c.id !== id);
+            const message = others.length
+                ? `Parcela atualizada. ${others.length === 1 ? 'A outra parcela em aberto foi ajustada' : `As outras ${others.length} parcelas em aberto foram ajustadas`} para fechar o contrato.`
+                : 'Parcela atualizada.';
+            await mutate(() => db.updatePaymentAmounts(plan.changes), message);
         }
     } finally {
         // Se a lista ficou para redesenhar, redesenha quando ninguém estiver digitando nela.
