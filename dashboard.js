@@ -230,13 +230,30 @@ function memberInviteMessage(member) {
     return [
         `Oi! 💍 Você recebeu acesso ao painel do casamento de ${wedding.partner1_name} & ${wedding.partner2_name}, para ${what}.`,
         '',
-        `1. Entre em ${site}`,
-        `2. Toque em "Criar uma conta" e use este e-mail: ${member.invited_email}`,
-        '   (se você já tem conta com esse e-mail, é só entrar)',
-        '3. Abra o link de confirmação que chegar no seu e-mail e entre no site.',
+        `Mandamos um e-mail para ${member.invited_email} com o link de acesso (olhe também o spam).`,
+        'É só tocar no link e criar uma senha.',
+        '',
+        `Se o e-mail não chegar: entre em ${site}, toque em "Criar uma conta" e use este e-mail: ${member.invited_email}`,
+        '(se você já tem conta com esse e-mail, é só entrar)',
         '',
         `Se aparecer a tela "Quase lá", cole este código: ${member.invite_token}`
     ].join('\n');
+}
+
+/** Envia o e-mail de acesso e conta o que aconteceu. */
+async function emailAccess(rawEmail) {
+    const email = rawEmail.trim().toLowerCase();
+    try {
+        await db.sendAccessEmail(email);
+        toast(`Convite enviado para ${email}. Peça para a pessoa abrir o e-mail (e olhar o spam).`, 'success');
+    } catch (error) {
+        console.error(error);
+        const raw = (error?.message || '').toLowerCase();
+        const why = raw.includes('rate') || raw.includes('seconds') || raw.includes('too many')
+            ? 'houve muitos envios em pouco tempo: espere um minuto e use "Enviar por e-mail".'
+            : `o e-mail não saiu (${error?.message || 'erro desconhecido'}). Use "Copiar mensagem de convite".`;
+        toast(`O acesso está liberado, mas ${why}`, 'error');
+    }
 }
 
 function statusOptions(map, current) {
@@ -1452,7 +1469,9 @@ function renderSettings() {
                         ${accepted ? 'Ativo' : 'Aguardando a pessoa entrar'}
                     </span>
                     ${roleControl}
-                    ${accepted || !can.editWedding() ? '' : `<button class="btn btn-sm btn-primary" data-action="copy-invite-message"
+                    ${accepted || !manage ? '' : `<button class="btn btn-sm btn-primary" data-action="email-invite"
+                        data-id="${member.id}" title="Manda para a pessoa o e-mail com o link de acesso">Enviar por e-mail</button>`}
+                    ${accepted || !can.editWedding() ? '' : `<button class="btn btn-sm" data-action="copy-invite-message"
                         data-id="${member.id}" title="Mensagem com o link do site, o e-mail e o código, para colar no WhatsApp">Copiar mensagem de convite</button>
                     <button class="btn btn-sm" data-action="copy-invite"
                         data-token="${escapeHtml(member.invite_token)}">Copiar código</button>`}
@@ -1614,6 +1633,15 @@ async function onDelegatedClick(event) {
     if (action === 'remove-member') {
         if (!confirm('Remover o acesso desta pessoa?')) return;
         return mutate(() => db.removeMember(id), 'Acesso removido.');
+    }
+
+    if (action === 'email-invite') {
+        const member = state.members.find((m) => m.id === id);
+        if (!member?.invited_email) return;
+        trigger.disabled = true;
+        await emailAccess(member.invited_email);
+        trigger.disabled = false;
+        return;
     }
 
     if (action === 'copy-invite-message') {
@@ -2161,12 +2189,11 @@ function wireSettings() {
         if (!email) return;
 
         const role = $('invite-role').value;
-        const saved = await mutate(
-            () => db.inviteMember(state.wedding.id, { email, role }),
-            'Convite criado. Peça para a pessoa criar a conta com esse e-mail.'
-        );
+        const saved = await mutate(() => db.inviteMember(state.wedding.id, { email, role }));
+        if (!saved) return;
 
-        if (saved) $('invite-form').reset();
+        $('invite-form').reset();
+        await emailAccess(email);
     });
 }
 

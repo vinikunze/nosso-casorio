@@ -15,8 +15,11 @@ let mode = 'login';
 // Veio pelo link de "Esqueci minha senha"? O ?recuperar=1 é o sinal que nós
 // mesmos colocamos no link; o type=recovery no endereço é o que o Supabase
 // manda (cobre também um link que tenha voltado sem o nosso sinal).
-let recovering = new URLSearchParams(window.location.search).has('recuperar')
-    || window.location.hash.includes('type=recovery');
+const params = new URLSearchParams(window.location.search);
+let recovering = params.has('recuperar') || window.location.hash.includes('type=recovery');
+// Conta criada pelo convite do painel e que ainda não tem senha. Não depende
+// do ?convite=1: se o Supabase mandar o link para a página inicial, vale igual.
+let firstAccess = false;
 
 supabase.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') showResetForm();
@@ -27,15 +30,27 @@ if (recovering) showResetForm();
 // Quem já está logado não precisa ver o login de novo — a não ser que tenha
 // vindo trocar a senha: aí o link já criou a sessão, mas falta a senha nova.
 supabase.auth.getSession().then(({ data: { session } }) => {
-    if (session && !recovering) window.location.replace('dashboard.html');
+    if (!session || recovering) return;
+
+    // Conta criada pelo convite ainda não tem senha: cria agora, uma vez só.
+    const meta = session.user?.user_metadata ?? {};
+    if (meta.invited && !meta.password_set) {
+        showResetForm({ firstAccess: true });
+        return;
+    }
+    window.location.replace('dashboard.html');
 });
 
-function showResetForm() {
+function showResetForm({ firstAccess: welcome = false } = {}) {
     recovering = true;
+    firstAccess = welcome;
     form.hidden = true;
     document.getElementById('login-actions').hidden = true;
     document.getElementById('reset-form').hidden = false;
-    subtitle.textContent = 'Crie uma senha nova para entrar';
+    subtitle.textContent = welcome
+        ? 'Bem-vindo(a)! Crie uma senha para as próximas vezes'
+        : 'Crie uma senha nova para entrar';
+    if (welcome) document.getElementById('reset-submit').textContent = 'Criar senha e entrar';
     document.getElementById('reset-password').focus();
 }
 
@@ -55,15 +70,17 @@ document.getElementById('reset-form')?.addEventListener('submit', async (event) 
     if (password.length < 6) return say('A senha precisa ter pelo menos 6 caracteres.');
     if (password !== confirmation) return say('As duas senhas não estão iguais.');
 
+    const label = resetSubmit.textContent;
     resetSubmit.disabled = true;
     resetSubmit.textContent = 'Salvando...';
-    const { error } = await supabase.auth.updateUser({ password });
+    // password_set: quem veio por convite não cai mais nesta tela.
+    const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } });
     resetSubmit.disabled = false;
-    resetSubmit.textContent = 'Salvar nova senha';
+    resetSubmit.textContent = label;
 
     if (error) return say(traduzErro(error));
 
-    say('Senha alterada! Entrando...', 'success');
+    say(firstAccess ? 'Senha criada! Entrando no painel...' : 'Senha alterada! Entrando...', 'success');
     setTimeout(() => window.location.replace('dashboard.html'), 1200);
 });
 
