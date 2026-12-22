@@ -217,6 +217,28 @@ function invitationWhatsappText(guest, link) {
     ].join('\n');
 }
 
+/**
+ * Convite de acesso ao painel, para mandar por WhatsApp: o painel não manda
+ * e-mail sozinho. Leva o endereço do site, o e-mail convidado e o código.
+ */
+function memberInviteMessage(member) {
+    const wedding = state.wedding;
+    const site = new URL('./', window.location.href).toString();
+    const what = member.role === 'planner'
+        ? 'acompanhar o planejamento (convidados, fornecedores, pagamentos e roteiro)'
+        : 'acompanhar e editar o planejamento';
+    return [
+        `Oi! 💍 Você recebeu acesso ao painel do casamento de ${wedding.partner1_name} & ${wedding.partner2_name}, para ${what}.`,
+        '',
+        `1. Entre em ${site}`,
+        `2. Toque em "Criar uma conta" e use este e-mail: ${member.invited_email}`,
+        '   (se você já tem conta com esse e-mail, é só entrar)',
+        '3. Abra o link de confirmação que chegar no seu e-mail e entre no site.',
+        '',
+        `Se aparecer a tela "Quase lá", cole este código: ${member.invite_token}`
+    ].join('\n');
+}
+
 function statusOptions(map, current) {
     return Object.entries(map).map(([value, info]) =>
         `<option value="${value}" ${current === value ? 'selected' : ''}>${info.label}</option>`
@@ -1430,7 +1452,9 @@ function renderSettings() {
                         ${accepted ? 'Ativo' : 'Aguardando a pessoa entrar'}
                     </span>
                     ${roleControl}
-                    ${accepted || !can.editWedding() ? '' : `<button class="btn btn-sm" data-action="copy-invite"
+                    ${accepted || !can.editWedding() ? '' : `<button class="btn btn-sm btn-primary" data-action="copy-invite-message"
+                        data-id="${member.id}" title="Mensagem com o link do site, o e-mail e o código, para colar no WhatsApp">Copiar mensagem de convite</button>
+                    <button class="btn btn-sm" data-action="copy-invite"
                         data-token="${escapeHtml(member.invite_token)}">Copiar código</button>`}
                     ${editableRole ? `<button class="icon-btn delete" data-action="remove-member"
                         data-id="${member.id}" title="Remover acesso">✕</button>` : ''}
@@ -1590,6 +1614,19 @@ async function onDelegatedClick(event) {
     if (action === 'remove-member') {
         if (!confirm('Remover o acesso desta pessoa?')) return;
         return mutate(() => db.removeMember(id), 'Acesso removido.');
+    }
+
+    if (action === 'copy-invite-message') {
+        const member = state.members.find((m) => m.id === id);
+        if (!member) return;
+        const text = memberInviteMessage(member);
+        try {
+            await navigator.clipboard.writeText(text);
+            toast('Mensagem copiada. Cole no WhatsApp da pessoa.', 'success');
+        } catch {
+            prompt('Copie a mensagem do convite:', text);
+        }
+        return;
     }
 
     if (action === 'copy-invite') {
