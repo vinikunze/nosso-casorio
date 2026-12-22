@@ -124,6 +124,27 @@ export async function inviteMember(weddingId, { email, role, displayName }) {
     return data;
 }
 
+/**
+ * Manda para a pessoa convidada o e-mail de acesso, pelo próprio Supabase
+ * (que usa o SMTP configurado). Quem ainda não tem conta ganha uma, já com
+ * o e-mail confirmado pelo link, e cria a senha ao chegar no site; quem já
+ * tem conta recebe um link de entrada. Ao entrar, o painel aceita o convite
+ * sozinho (claim_my_invites).
+ */
+export async function sendAccessEmail(email) {
+    const emailRedirectTo = new URL('index.html?convite=1', window.location.href).toString();
+    const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: {
+            shouldCreateUser: true,
+            emailRedirectTo,
+            // Só vale para conta nova: marca que ela precisa criar a senha.
+            data: { invited: true }
+        }
+    });
+    if (error) throw error;
+}
+
 export async function updateMemberRole(memberId, role) {
     const { error } = await supabase.from('wedding_members').update({ role }).eq('id', memberId);
     if (error) throw error;

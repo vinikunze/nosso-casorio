@@ -59,15 +59,20 @@ menos o dinheiro: `get_payment_status`.
 
 1. Em **Configurações → Quem tem acesso**, coloque o e-mail da pessoa, escolha
    "Meu par — acesso total" ou "Cerimonialista — sem valores" e clique em
-   **Convidar**.
-2. A pessoa cria a conta na tela de login, em "Criar uma conta", **com esse
-   mesmo e-mail**, e clica no link de confirmação que chega no e-mail dela.
-3. Ao entrar, ela já cai direto no casamento. (Se algo der errado, o código que
-   aparece na lista de acessos ainda funciona: ela cola na tela que aparecer.)
+   **Convidar**. O site já manda para ela um e-mail com o link de acesso.
+2. Ela toca no link. Quem ainda não tinha conta cai na tela "Crie uma senha"
+   e entra; quem já tinha conta entra direto.
+3. Ao entrar, ela já cai direto no casamento. Se o e-mail não chegar, use
+   **Enviar por e-mail** de novo ou **Copiar mensagem de convite** (texto
+   pronto para o WhatsApp, com o código do convite).
 
 O acesso pode ser trocado depois na mesma lista (por exemplo, dar acesso total
 à cerimonialista).
 
+> Os e-mails saem pelo SMTP próprio configurado no Supabase (Authentication →
+> Emails → SMTP Settings). Sem ele, o Supabase só entrega e-mail para quem é
+> da equipe do projeto.
+>
 > A confirmação de e-mail precisa ficar **ligada** no Supabase
 > (Authentication → Sign In / Providers → Email → "Confirm email"). É ela que
 > impede alguém de criar conta com o e-mail da cerimonialista e entrar no
