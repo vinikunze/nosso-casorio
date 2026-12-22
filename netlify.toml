@@ -1,0 +1,5 @@
+# Netlify ligado ao GitHub: cada mudança na branch main entra no ar sozinha.
+# O site é HTML/CSS/JS puro, então não há build: publica a pasta como está.
+[build]
+  publish = "."
+  command = ""
